@@ -38,6 +38,14 @@ pub struct Post {
     pub template: String,
 }
 
+#[derive(Serialize)]
+struct SearchEntry<'a> {
+    title: &'a str,
+    slug: &'a str,
+    tags: &'a [String],
+    summary: Option<&'a str>,
+}
+
 /// Summary returned after a full static site build.
 #[derive(Debug, Clone)]
 pub struct BuildReport {
@@ -140,6 +148,21 @@ pub fn build_site(root: &Path, site: &SiteConfig, live_reload: bool) -> Result<B
     idx_ctx.insert("posts", &posts);
     let idx_html = inject_reload(tera.render("index.html", &idx_ctx)?, live_reload);
     std::fs::write(output_dir.join("index.html"), idx_html)?;
+
+    // Reuse the homepage order and draft selection without copying rendered content.
+    let index: Vec<_> = posts
+        .iter()
+        .map(|post| SearchEntry {
+            title: &post.title,
+            slug: &post.slug,
+            tags: &post.tags,
+            summary: post.summary.as_deref(),
+        })
+        .collect();
+    std::fs::write(
+        output_dir.join("search-index.json"),
+        serde_json::to_vec(&index).map_err(std::io::Error::other)?,
+    )?;
 
     // Generate RSS 2.0 and sitemap.xml
     std::fs::write(output_dir.join("rss.xml"), generate_rss(site, &posts))?;

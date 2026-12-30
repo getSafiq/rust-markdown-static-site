@@ -32,6 +32,7 @@ A fast, zero-dependency static site generator (`mdsite`) built in Rust. Converts
 - Automatic heading anchor IDs (`<h2 id="...">`), Table of Contents extraction, and reading time estimation
 - Tera template engine with built-in defaults and file-based overrides
 - Tag archive pages (`/tags/<tag>/`), RSS 2.0 (`/rss.xml`), and XML sitemap (`/sitemap.xml`)
+- Static search data (`search-index.json`) in the output directory: a JSON array in post order with `title`, `slug`, `tags`, and `summary` (`null` if omitted). The index follows the same draft setting as the generated pages.
 - Draft filtering (`--drafts` or `SSG_INCLUDE_DRAFTS=true`)
 - Live-reload dev server (`mdsite serve`) with WebSocket `/__livereload` and `notify` file watcher
 - Site scaffolding (`mdsite init`) and post generator (`mdsite new "Post Title"`)
@@ -134,7 +135,7 @@ rust-markdown-static-site/
 - [ ] Paginated index and tag archive pages (`paginate_by`)
 - [ ] Build-time syntax highlighting for fenced code blocks (`syntect`)
 - [ ] Incremental rebuilds (only re-render modified Markdown files)
-- [ ] Client-side static search index (`search-index.json`)
+- [x] Client-side static search index (`search-index.json`)
 
 ## Contributing
 

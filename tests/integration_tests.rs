@@ -42,6 +42,44 @@ fn init_build_drafts_tags_rss_and_sitemap() {
     assert!(idx.contains("/__livereload"));
 }
 
+#[test]
+fn search_index_respects_draft_selection() {
+    let dir = tempdir().unwrap();
+    init_site(dir.path()).unwrap();
+    new_post(dir.path(), "Upcoming Draft Post").unwrap();
+    let mut cfg = SiteConfig::load(dir.path()).unwrap();
+    cfg.output_dir = "output".into();
+    let index = dir.path().join("output/search-index.json");
+    let read_index = || {
+        serde_json::from_slice::<Vec<serde_json::Value>>(&std::fs::read(&index).unwrap()).unwrap()
+    };
+
+    build_site(dir.path(), &cfg, false).unwrap();
+    let published = read_index();
+    assert_eq!(published.len(), 1);
+    assert_eq!(
+        published[0],
+        serde_json::json!({
+            "title": "Welcome to mdsite",
+            "slug": "welcome",
+            "tags": ["rust", "static-site", "markdown"],
+            "summary": "A quick tour of front matter, GFM tables, automatic TOC, and live reload."
+        })
+    );
+
+    cfg.include_drafts = true;
+    build_site(dir.path(), &cfg, false).unwrap();
+    let preview = read_index();
+    assert_eq!(preview.len(), 2);
+    assert!(preview
+        .iter()
+        .any(|entry| entry["slug"] == "upcoming-draft-post"));
+
+    cfg.include_drafts = false;
+    build_site(dir.path(), &cfg, false).unwrap();
+    assert_eq!(read_index(), published);
+}
+
 #[tokio::test]
 async fn dev_server_serves_built_pages() {
     let dir = tempdir().unwrap();
